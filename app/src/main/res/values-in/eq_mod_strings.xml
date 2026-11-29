@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eq_mod_preamp">Preamp</string>
+    <string name="eq_mod_preamp_hint">Turunkan jika suara pecah setelah band dinaikkan</string>
+    <string name="eq_mod_range">Rentang %1$s sampai %2$s dB</string>
+    <string name="eq_mod_band_gain">Gain %1$s Hz</string>
+</resources>

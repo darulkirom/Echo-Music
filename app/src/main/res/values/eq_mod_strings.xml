@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="eq_mod_preamp">Preamp</string>
+    <string name="eq_mod_preamp_hint">Lower this if the sound distorts after boosting bands</string>
+    <string name="eq_mod_range">Range %1$s to %2$s dB</string>
+    <string name="eq_mod_band_gain">Gain %1$s Hz</string>
+</resources>
