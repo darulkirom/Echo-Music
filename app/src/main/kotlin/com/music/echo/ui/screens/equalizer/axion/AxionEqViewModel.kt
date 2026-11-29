@@ -38,6 +38,11 @@ constructor(
   private val _bandGains = MutableStateFlow(FloatArray(10) { prefs.getFloat("band_$it", 0f) })
   val bandGains = _bandGains.asStateFlow()
 
+  // Preamp dalam dB. Harus dideklarasikan sebelum blok init (init memanggil applyToService).
+  private val _preamp =
+    MutableStateFlow(prefs.getFloat("preamp", 0f).coerceIn(EQ_PREAMP_MIN_DB, EQ_PREAMP_MAX_DB))
+  val preamp = _preamp.asStateFlow()
+
   private val _mode = MutableStateFlow(prefs.getInt("mode", 0))
   val mode = _mode.asStateFlow()
 
@@ -83,9 +88,25 @@ constructor(
     }
   }
 
-  fun setBandsGains(gains: FloatArray, fromUser: Boolean = false) {
+  fun setPreamp(db: Float) {
+    val value = db.coerceIn(EQ_PREAMP_MIN_DB, EQ_PREAMP_MAX_DB)
+    _preamp.value = value
+    prefs.edit().putFloat("preamp", value).apply()
+    _isDirty.value = true
+    if (_enabled.value) {
+      applyToService()
+    }
+  }
+
+  // preamp = null berarti preamp saat ini dibiarkan (preset bawaan tidak mengubah preamp).
+  fun setBandsGains(gains: FloatArray, fromUser: Boolean = false, preamp: Float? = null) {
     _bandGains.value = gains
     val editor = prefs.edit()
+    if (preamp != null) {
+      val value = preamp.coerceIn(EQ_PREAMP_MIN_DB, EQ_PREAMP_MAX_DB)
+      _preamp.value = value
+      editor.putFloat("preamp", value)
+    }
     gains.forEachIndexed { index, f -> editor.putFloat("band_$index", f) }
     editor.apply()
     _isDirty.value = fromUser
@@ -96,7 +117,7 @@ constructor(
 
   fun reset() {
     val flat = FloatArray(10) { 0f }
-    setBandsGains(flat)
+    setBandsGains(flat, preamp = 0f)
   }
 
   fun saveCustomProfile(name: String) {
@@ -119,7 +140,7 @@ constructor(
           name = name,
           deviceModel = "Equalizer",
           bands = bands,
-          preamp = 0.0,
+          preamp = _preamp.value.toDouble(),
           isCustom = true,
           isActive = true
         )
@@ -153,7 +174,7 @@ constructor(
           name = "Echo Tuning",
           deviceModel = "Equalizer",
           bands = bands,
-          preamp = 0.0,
+          preamp = _preamp.value.toDouble(),
           isCustom = false,
           isActive = true
         )
