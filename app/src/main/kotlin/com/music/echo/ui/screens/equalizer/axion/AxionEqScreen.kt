@@ -42,6 +42,7 @@ fun AxionEqScreen(onBackClick: () -> Unit, viewModel: AxionEqViewModel = hiltVie
   val enabled by viewModel.enabled.collectAsState()
   val bandGains by viewModel.bandGains.collectAsState()
   val mode by viewModel.mode.collectAsState()
+  val preamp by viewModel.preamp.collectAsState()
 
   Scaffold(
     topBar = {
@@ -141,6 +142,12 @@ fun AxionEqScreen(onBackClick: () -> Unit, viewModel: AxionEqViewModel = hiltVie
           Text(stringResource(R.string.eq_advanced))
         }
       }
+
+      PreampControl(
+        preampDb = preamp,
+        enabled = enabled,
+        onPreampChange = { viewModel.setPreamp(it) },
+      )
 
       AnimatedContent(
         targetState = mode,
@@ -340,7 +347,8 @@ private fun SimpleEqMode(
         enabled = enabled,
         viewModel = viewModel,
         bandGains = bandGains,
-        onEditClick = { showManageDialog = true }
+        onEditClick = { showManageDialog = true },
+        presetPreamps = customProfiles.map { it.preamp.toFloat() }
       )
     }
 
@@ -381,7 +389,8 @@ private fun PresetSection(
   enabled: Boolean,
   viewModel: AxionEqViewModel,
   bandGains: FloatArray,
-  onEditClick: (() -> Unit)? = null
+  onEditClick: (() -> Unit)? = null,
+  presetPreamps: List<Float>? = null
 ) {
   Column(
     modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
@@ -429,7 +438,9 @@ private fun PresetSection(
 
         ToggleButton(
           checked = isSelected,
-          onCheckedChange = { if (enabled) viewModel.setBandsGains(bands) },
+          onCheckedChange = {
+            if (enabled) viewModel.setBandsGains(bands, preamp = presetPreamps?.getOrNull(index))
+          },
           enabled = enabled,
           shapes =
             when {
@@ -579,12 +590,27 @@ private fun EqBandSlider(
     modifier = Modifier.width(56.dp),
     horizontalAlignment = Alignment.CenterHorizontally,
   ) {
-    Text(
-      text = "%.1f".format(value / 10f),
-      style = MaterialTheme.typography.labelSmall,
-      color = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
-      textAlign = TextAlign.Center,
+    // Angka di atas slider = dB sebenarnya (sebelumnya tampil value/10, padahal dB = value/50).
+    // Ketuk angka ini untuk mengetik nilai manual.
+    var showInput by remember { mutableStateOf(false) }
+    DbValueChip(
+      valueDb = value / EQ_UNITS_PER_DB,
+      enabled = enabled,
+      onClick = { showInput = true },
     )
+    if (showInput) {
+      DbInputDialog(
+        title = stringResource(R.string.eq_mod_band_gain, label),
+        initialDb = value / EQ_UNITS_PER_DB,
+        minDb = -EQ_BAND_MAX_DB,
+        maxDb = EQ_BAND_MAX_DB,
+        onDismiss = { showInput = false },
+        onConfirm = { db ->
+          onValueChange(db * EQ_UNITS_PER_DB)
+          showInput = false
+        },
+      )
+    }
 
     Spacer(modifier = Modifier.height(4.dp))
 
